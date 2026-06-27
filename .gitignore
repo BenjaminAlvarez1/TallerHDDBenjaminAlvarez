@@ -1,0 +1,14 @@
+target/
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+*.class
+*.jar
+*.log
+.DS_Store
+*.swp
+.mvn/
+mvnw
+mvnw.cmd

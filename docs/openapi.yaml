@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: SansaWeigh API
+  description: API para gestión de estaciones de pesaje de paquetes
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Servidor local
+paths:
+  /api/pesajes:
+    post:
+      tags:
+        - Pesajes
+      summary: Registrar nuevo pesaje
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PesajeRequest'
+      responses:
+        '201':
+          description: Pesaje registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PesajeResponse'
+        '400':
+          description: Datos inválidos o peso excede capacidad
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Restricción horaria o balanza prima
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Pesajes
+      summary: Obtener todos los pesajes
+      responses:
+        '200':
+          description: Lista de pesajes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PesajeResponse'
+  /api/pesajes/{id}:
+    get:
+      tags:
+        - Pesajes
+      summary: Obtener pesaje por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pesaje encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PesajeResponse'
+        '404':
+          description: No encontrado
+  /api/pesajes/{id}/estado:
+    put:
+      tags:
+        - Pesajes
+      summary: Actualizar estado de un pesaje
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstadoUpdateRequest'
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PesajeResponse'
+        '400':
+          description: Transición no permitida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/pesajes/filtrar:
+    get:
+      tags:
+        - Pesajes
+      summary: Filtrar pesajes por rango de fechas
+      parameters:
+        - name: desde
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: hasta
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Lista filtrada de pesajes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PesajeResponse'
+  /api/pesajes/estado/{estado}:
+    get:
+      tags:
+        - Pesajes
+      summary: Obtener pesajes por estado
+      parameters:
+        - name: estado
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - INGRESADO
+              - PESADO
+              - APROBADO
+              - RECHAZADO
+              - DESPACHADO
+      responses:
+        '200':
+          description: Lista de pesajes por estado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PesajeResponse'
+components:
+  schemas:
+    PesajeRequest:
+      type: object
+      required:
+        - scaleId
+        - packageId
+        - pesoKg
+      properties:
+        scaleId:
+          type: string
+          example: "100"
+        packageId:
+          type: string
+          example: "PKG-001"
+        pesoKg:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: true
+          example: 5.0
+    EstadoUpdateRequest:
+      type: object
+      required:
+        - nuevoEstado
+      properties:
+        nuevoEstado:
+          type: string
+          enum:
+            - INGRESADO
+            - PESADO
+            - APROBADO
+            - RECHAZADO
+            - DESPACHADO
+    PesajeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        scaleId:
+          type: string
+        packageId:
+          type: string
+        pesoKg:
+          type: number
+          format: double
+        weightInSansas:
+          type: number
+          format: double
+        categoriaPeso:
+          type: string
+          enum:
+            - LIVIANO
+            - MEDIANO
+            - PESADO
+        estadoActual:
+          type: string
+          enum:
+            - INGRESADO
+            - PESADO
+            - APROBADO
+            - RECHAZADO
+            - DESPACHADO
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
